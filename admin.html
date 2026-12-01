@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VICE CONDO - Config Studio & Vercel Auto-Deploy</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <!-- JSZip for .ZIP Package Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    },
+                    colors: {
+                        ultra: {
+                            white: '#FAFAFA',
+                            paper: '#F2F2F2',
+                            ash: '#E4E4E7',
+                            silver: '#A1A1AA',
+                            slate: '#52525B',
+                            charcoal: '#27272A',
+                            void: '#121214',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --ultra-white: #FAFAFA;
+            --ultra-paper: #F2F2F2;
+            --ultra-ash: #E4E4E7;
+            --ultra-silver: #A1A1AA;
+            --ultra-slate: #52525B;
+            --ultra-charcoal: #27272A;
+            --ultra-void: #121214;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--ultra-white); }
+        ::-webkit-scrollbar-thumb { background: #D4D4D8; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--ultra-slate); }
+    </style>
+</head>
+<body class="bg-ultra-white text-ultra-void font-sans antialiased selection:bg-ultra-void selection:text-ultra-white overflow-x-hidden">
+
+    <!-- ================= TOAST NOTIFICATION ================= -->
+    <div id="toastNotification" class="fixed bottom-6 right-6 z-40 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-ultra-void text-white px-5 py-3.5 rounded-xl shadow-xl border border-ultra-charcoal flex items-center gap-3">
+            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+            <span id="toastText" class="font-mono text-xs tracking-wide">System message</span>
+        </div>
+    </div>
+
+    <!-- ================= MODAL CONFIRMATION & .ZIP DOWNLOAD ================= -->
+    <div id="zipPromptModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="bg-white border border-ultra-ash rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-ultra-void text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="package-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-ultra-slate block">CONFIGURATION READY</span>
+                        <h3 class="text-lg font-black uppercase tracking-tight text-ultra-void">DOWNLOAD NEW .ZIP PACKAGE?</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeZipModal()" aria-label="Close Modal" class="p-1.5 rounded-lg border border-ultra-ash hover:bg-ultra-paper text-ultra-slate cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-ultra-slate leading-relaxed">
+                Your website title, share image, video URL, and map list changes are ready. Download the <strong class="text-ultra-void font-mono">vice-condo-updated.zip</strong> package containing:
+            </p>
+
+            <div class="bg-ultra-paper border border-ultra-ash rounded-xl p-3.5 font-mono text-[11px] space-y-1.5 text-ultra-void">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-code" class="w-3.5 h-3.5 text-ultra-slate"></i>
+                    <span>index.html (latest title, meta, video & map list)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-json" class="w-3.5 h-3.5 text-ultra-slate"></i>
+                    <span>maps-config.js (map & URL image configuration)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <i data-lucide="settings" class="w-3.5 h-3.5 text-ultra-slate"></i>
+                    <span>vercel.json (SPA / static rewrite routing)</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 pt-1">
+                <button type="button" onclick="closeZipModal()" class="flex-1 py-3 px-4 rounded-xl border border-ultra-ash bg-ultra-paper hover:bg-ultra-ash font-mono text-xs uppercase tracking-wider text-ultra-void cursor-pointer">
+                    LATER
+                </button>
+                <button type="button" onclick="downloadUpdatedZipPackage()" class="flex-1 py-3 px-4 rounded-xl bg-ultra-void text-white hover:bg-ultra-charcoal font-mono text-xs uppercase tracking-wider font-bold flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>DOWNLOAD .ZIP</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= ADMIN PANEL HEADER ================= -->
+    <header class="sticky top-0 z-30 bg-ultra-white/95 backdrop-blur-xl border-b border-ultra-ash">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-ultra-void text-white flex items-center justify-center font-black text-sm tracking-tighter shrink-0">
+                    VC
+                </div>
+                <div class="truncate">
+                    <span class="font-black tracking-tight text-sm sm:text-lg block leading-none truncate">CONFIG STUDIO & AUTO-DEPLOY</span>
+                    <span class="font-mono text-[9px] sm:text-[10px] tracking-widest text-ultra-slate uppercase">VICE CONDO ADMIN PANEL</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="resetToDefaultConfig()" class="px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper hover:bg-ultra-ash font-mono text-[11px] uppercase tracking-wider text-ultra-slate hover:text-ultra-void transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">RESET</span>
+                </button>
+                <button type="button" onclick="openSaveZipModal()" class="px-3.5 sm:px-4 py-2 rounded-lg border border-ultra-ash bg-white hover:bg-ultra-paper font-mono text-[11px] uppercase tracking-wider text-ultra-void transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                    <span>.ZIP PACKAGE</span>
+                </button>
+                <button type="button" onclick="deployDirectToVercel()" class="px-3.5 sm:px-5 py-2 rounded-lg bg-ultra-void text-white hover:bg-ultra-charcoal font-mono text-[11px] uppercase tracking-wider font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="rocket" class="w-3.5 h-3.5"></i>
+                    <span>DEPLOY VERCEL</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= ADMIN PANEL MAIN CONTENT ================= -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-12">
+
+        <!-- 01. WEBSITE IDENTITY & SHARE PREVIEW IMAGE (URL) -->
+        <section class="bg-white border border-ultra-ash rounded-2xl p-6 sm:p-8 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-6 mb-6 border-b border-ultra-ash">
+                <div>
+                    <span class="font-mono text-[11px] uppercase tracking-widest px-3 py-1 bg-ultra-paper border border-ultra-ash rounded-full inline-block mb-2">
+                        01 // WEB IDENTITY & SHARE IMAGE (URL)
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight uppercase">
+                        WEBSITE TITLE & PREVIEW IMAGE SETTINGS
+                    </h1>
+                </div>
+                <span class="font-mono text-xs text-ultra-slate">META & SOCIAL SHARE CONFIG</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div>
+                        <label for="webTitleInput" class="block font-mono text-xs uppercase tracking-wider text-ultra-void font-bold mb-1.5">
+                            Website Name / Title
+                        </label>
+                        <input type="text" id="webTitleInput" oninput="updateWebShareField('title', this.value)"
+                            placeholder="Example: VICE CONDO - ROBLOX (18+ MATURE EDITION)"
+                            class="w-full px-4 py-3 rounded-xl border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none text-sm font-medium transition-colors">
+                    </div>
+
+                    <div>
+                        <label for="webDescInput" class="block font-mono text-xs uppercase tracking-wider text-ultra-void font-bold mb-1.5">
+                            Short Website Description (WhatsApp / Link Preview)
+                        </label>
+                        <textarea id="webDescInput" rows="3" oninput="updateWebShareField('description', this.value)"
+                            placeholder="Write a short server or game world description..."
+                            class="w-full px-4 py-3 rounded-xl border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none text-sm transition-colors"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="webPhotoInput" class="block font-mono text-xs uppercase tracking-wider text-ultra-void font-bold mb-1.5">
+                            Website Preview Image URL (https://...)
+                        </label>
+                        <input type="url" id="webPhotoInput" oninput="updateWebShareField('shareImage', this.value)"
+                            placeholder="https://images.unsplash.com/..."
+                            class="w-full px-4 py-3 rounded-xl border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs transition-colors">
+                        <p class="font-mono text-[10px] text-ultra-slate mt-1.5">
+                            Enter a <code>http://</code> or <code>https://</code> image URL to display the Link Preview Simulation card on the right.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="webVideoInput" class="block font-mono text-xs uppercase tracking-wider text-ultra-void font-bold mb-1.5">
+                            Live Preview Video URL (.MP4)
+                        </label>
+                        <input type="url" id="webVideoInput" oninput="updateWebShareField('videoUrl', this.value)"
+                            placeholder="https://example.com/gameplay-trailer.mp4"
+                            class="w-full px-4 py-3 rounded-xl border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs transition-colors">
+                        <p class="font-mono text-[10px] text-ultra-slate mt-1.5">
+                            Optional: enter a direct <code>.mp4</code> URL to play live background video in the deployed page.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Link Share Card Simulation (Hidden unless an image URL is entered) -->
+                <div id="linkPreviewSimulationCard" class="hidden lg:col-span-5 bg-ultra-paper border border-ultra-ash rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-ultra-slate">LINK PREVIEW SIMULATION</span>
+                        <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-white border border-ultra-ash text-ultra-void">URL PREVIEW</span>
+                    </div>
+
+                    <div class="bg-white border border-ultra-ash rounded-xl overflow-hidden shadow-sm">
+                        <div class="aspect-[16/9] w-full bg-ultra-ash overflow-hidden border-b border-ultra-ash">
+                            <img id="waPreviewImg" src=""
+                                onerror="this.onerror=null;this.src='https://placehold.co/1200x630/E4E4E7/18181B?text=WEB+IMAGE+URL'"
+                                alt="Web Share Preview" class="w-full h-full object-cover">
+                        </div>
+                        <div class="p-3.5 space-y-1">
+                            <div id="webShareDomainLabel" class="font-mono text-[10px] text-ultra-slate uppercase truncate">vice-condo-roblox.vercel.app</div>
+                            <div id="waPreviewTitle" class="font-bold text-sm text-ultra-void line-clamp-1">VICE CONDO - ROBLOX (18+ MATURE EDITION)</div>
+                            <div id="waPreviewDesc" class="text-xs text-ultra-slate line-clamp-2">First GTA VI-themed open-world adaptation on Roblox with realistic 18+ standards. Select a server and enter the city now.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 02. ROBLOX MAP LIST SETTINGS -->
+        <section class="space-y-6">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <span class="font-mono text-[11px] uppercase tracking-widest px-3 py-1 bg-ultra-paper border border-ultra-ash rounded-full inline-block mb-2">
+                        02 // MULTI-MAP SERVER MANAGER
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-black tracking-tight uppercase">
+                        MANAGE MAP LIST, IMAGE URL, CODE & SERVER URL
+                    </h2>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <span id="mapCountBadge" class="font-mono text-xs px-3 py-1.5 rounded-lg bg-ultra-paper border border-ultra-ash text-ultra-void font-bold">
+                        3 ACTIVE MAPS
+                    </span>
+                    <button type="button" onclick="addNewMap()" class="px-4 py-2.5 rounded-xl bg-ultra-void text-white hover:bg-ultra-charcoal font-mono text-xs uppercase tracking-wider font-bold transition-all active:scale-95 flex items-center gap-2 cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>ADD NEW MAP</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="mapsEditorContainer" class="space-y-5"></div>
+        </section>
+
+        <!-- 03. VERCEL 1-CLICK AUTO DEPLOYMENT & PROJECT LIST -->
+        <section class="bg-ultra-void text-white border border-ultra-charcoal rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-ultra-charcoal">
+                <div>
+                    <span class="font-mono text-[11px] uppercase tracking-widest px-3 py-1 bg-ultra-charcoal border border-ultra-slate rounded-full inline-block mb-2 text-ultra-silver">
+                        03 // VERCEL 1-CLICK AUTO DEPLOYMENT
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight uppercase">
+                        AUTO DEPLOY TO VERCEL & MANAGE PROJECTS
+                    </h2>
+                </div>
+                <span class="font-mono text-xs text-emerald-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>LOCAL STORAGE TOKEN</span>
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div>
+                        <label for="vercelTokenInput" class="block font-mono text-xs uppercase tracking-wider text-ultra-silver mb-1.5">
+                            Vercel Personal Access Token (Stored Locally in Browser)
+                        </label>
+                        <input type="password" id="vercelTokenInput" oninput="updateVercelSetting('token', this.value)"
+                            placeholder="Paste your Vercel token here (never hardcoded in JS files)"
+                            class="w-full px-4 py-3 rounded-xl border border-ultra-charcoal bg-ultra-charcoal/70 focus:bg-ultra-charcoal focus:border-white focus:outline-none font-mono text-xs text-white">
+                    </div>
+
+                    <div>
+                        <label for="vercelProjectInput" class="block font-mono text-xs uppercase tracking-wider text-ultra-silver mb-1.5">
+                            Vercel Project Name (Website Subdomain)
+                        </label>
+                        <input type="text" id="vercelProjectInput" oninput="updateVercelSetting('projectName', this.value)"
+                            placeholder="vice-condo-roblox"
+                            class="w-full px-4 py-3 rounded-xl border border-ultra-charcoal bg-ultra-charcoal/70 focus:bg-ultra-charcoal focus:border-white focus:outline-none font-mono text-xs text-white">
+                        <p class="font-mono text-[10px] text-ultra-silver mt-1.5">
+                            Generated URL will be: <code class="text-white" id="webShareDomainLabel">vice-condo-roblox.vercel.app</code>
+                        </p>
+                    </div>
+
+                    <div class="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <button type="button" id="deployVercelBtn" onclick="deployDirectToVercel()"
+                            class="flex-1 py-3.5 px-5 rounded-xl bg-white text-ultra-void hover:bg-ultra-ash font-mono text-xs uppercase tracking-wider font-black transition-all active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="rocket" class="w-4 h-4"></i>
+                            <span id="deployBtnLabel">DEPLOY DIRECTLY TO VERCEL NOW</span>
+                        </button>
+                        <button type="button" onclick="openSaveZipModal()"
+                            class="py-3.5 px-4 rounded-xl border border-ultra-slate bg-ultra-charcoal/70 hover:bg-ultra-charcoal text-white font-mono text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>DOWNLOAD .ZIP</span>
+                        </button>
+                    </div>
+
+                    <!-- Deployment Status & Result URL -->
+                    <div id="vercelDeployStatusBox" class="hidden rounded-xl border border-ultra-charcoal bg-black/60 p-4 space-y-2.5">
+                        <div class="flex items-center justify-between font-mono text-xs">
+                            <span id="vercelStatusTitle" class="font-bold text-white flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+                                <span>SENDING FILES TO VERCEL...</span>
+                            </span>
+                            <span id="vercelStatusBadge" class="text-[10px] px-2 py-0.5 rounded bg-ultra-charcoal text-ultra-silver">PROCESSING</span>
+                        </div>
+                        <p id="vercelStatusMessage" class="font-mono text-[11px] text-ultra-silver break-all"></p>
+                        <div id="vercelLiveUrlContainer" class="hidden pt-2 border-t border-ultra-charcoal flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input type="text" id="vercelLiveUrlOutput" readonly
+                                class="flex-1 px-3 py-2 rounded-lg bg-ultra-charcoal/80 border border-ultra-slate font-mono text-xs text-white focus:outline-none">
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="copyDeployedUrl()"
+                                    class="px-3.5 py-2 rounded-lg bg-white text-ultra-void hover:bg-ultra-ash font-mono text-[11px] font-bold uppercase cursor-pointer">
+                                    COPY LINK
+                                </button>
+                                <a id="vercelVisitLiveBtn" href="#" target="_blank" rel="noopener noreferrer"
+                                    class="px-3.5 py-2 rounded-lg border border-white text-white hover:bg-white hover:text-ultra-void font-mono text-[11px] font-bold uppercase transition-colors">
+                                    OPEN WEB
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vercel Project Names List (Anti-Duplicate & Delete) -->
+                <div class="lg:col-span-5 bg-black/60 border border-ultra-charcoal rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-[10px] uppercase tracking-wider text-ultra-silver flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-white"></i>
+                            <span>Vercel Account Projects</span>
+                        </span>
+                        <button type="button" onclick="fetchVercelProjectsList(true)"
+                            class="px-2.5 py-1 rounded-lg bg-ultra-charcoal hover:bg-ultra-slate text-white font-mono text-[10px] uppercase transition-colors flex items-center gap-1 cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                            <span>REFRESH</span>
+                        </button>
+                    </div>
+
+                    <div id="vercelNameCheckBanner" class="px-3 py-2 rounded-lg bg-ultra-charcoal/60 border border-ultra-charcoal font-mono text-[10px] text-ultra-silver">
+                        Checking project name availability...
+                    </div>
+
+                    <div id="vercelProjectsListContainer" class="max-h-56 overflow-y-auto space-y-2 pr-1">
+                        <div class="text-center py-6 font-mono text-[11px] text-ultra-silver">
+                            Enter your Vercel token to load account projects.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= STUDIO LOGIC ================= -->
+    <script>
+        const STORAGE_KEY = "vice_condo_admin_config_v3";
+        const VERCEL_CREDS_KEY = "vice_condo_vercel_project_v2";
+        const VERCEL_TOKEN_KEY = "vice_condo_vercel_token_v1";
+
+        const DEFAULT_WEB_SHARE = {
+            title: "VICE CONDO - ROBLOX (18+ MATURE EDITION)",
+            description: "First GTA VI-themed open-world adaptation on Roblox with realistic 18+ standards. Select a server and enter the city now.",
+            shareImage: "",
+            videoUrl: ""
+        };
+
+        const DEFAULT_MAPS = [
+            {
+                id: "MAP-01",
+                code: "MEET A NEKO",
+                title: "MEET A NEKO: CONDO",
+                players: "128 / 150 ONLINE",
+                image: "https://images.unsplash.com/photo-1514565131-fce0801e5785?w=800&q=80",
+                url: "https://www.roblox.com.gt/games/14153443454/Meet-a-neko?privateServerLinkCode=691673603852211826834501743297"
+            },
+            {
+                id: "MAP-02",
+                code: "TALK TO AI MIMI",
+                title: "TALK WITH MIMI: BEST GAMES",
+                players: "94 / 100 ONLINE",
+                image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80",
+                url: "https://www.roblox.com.gt/games/135402310967020/Talk-to-AI-Mimi?privateServerLinkCode=691673603852211826834501743297"
+            },
+            {
+                id: "MAP-03",
+                code: "NIGHT STREET RACING // 18+",
+                title: "OCEAN STRIP: MIDNIGHT CLUB",
+                players: "62 / 80 ONLINE",
+                image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&q=80",
+                url: "https://www.roblox.com.gt/games/95051309591921/Talk-to-AI-Yumiko?privateServerLinkCode=691673603852211826834501743297"
+            }
+        ];
+
+        const state = {
+            webShare: { ...DEFAULT_WEB_SHARE },
+            maps: JSON.parse(JSON.stringify(DEFAULT_MAPS)),
+            vercel: {
+                token: "",
+                projectName: "vice-condo-roblox",
+                lastDeployedUrl: "",
+                existingProjects: []
+            }
+        };
+
+        function safeCreateIcons() {
+            try {
+                if (typeof window.lucide !== "undefined" && typeof window.lucide.createIcons === "function") {
+                    window.lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn("Icon rendering warning:", err);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toastNotification");
+            const toastText = document.getElementById("toastText");
+            if (!toast || !toastText) return;
+            toastText.textContent = message;
+            toast.classList.remove("translate-y-24", "opacity-0");
+            clearTimeout(window.__viceToastTimer);
+            window.__viceToastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-24", "opacity-0");
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function sanitizeProjectSlug(name) {
+            return String(name || "vice-condo-roblox")
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9-]/g, "-")
+                .replace(/-+/g, "-")
+                .replace(/^-|-$/g, "") || "vice-condo-roblox";
+        }
+
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed.webShare) {
+                        state.webShare = {
+                            ...DEFAULT_WEB_SHARE,
+                            ...parsed.webShare,
+                            shareImage: typeof parsed.webShare.shareImage === "string" ? parsed.webShare.shareImage : "",
+                            videoUrl: typeof parsed.webShare.videoUrl === "string" ? parsed.webShare.videoUrl : ""
+                        };
+                    }
+                    if (Array.isArray(parsed.maps)) {
+                        state.maps = parsed.maps;
+                    }
+                }
+                const rawVercel = localStorage.getItem(VERCEL_CREDS_KEY);
+                if (rawVercel) {
+                    const parsedVercel = JSON.parse(rawVercel);
+                    if (parsedVercel.projectName) state.vercel.projectName = parsedVercel.projectName;
+                    if (parsedVercel.lastDeployedUrl) state.vercel.lastDeployedUrl = parsedVercel.lastDeployedUrl;
+                }
+                const savedToken = localStorage.getItem(VERCEL_TOKEN_KEY);
+                if (savedToken) {
+                    state.vercel.token = savedToken;
+                }
+            } catch (err) {
+                console.warn("Failed to load saved state:", err);
+            }
+        }
+
+        function persistState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    webShare: state.webShare,
+                    maps: state.maps
+                }));
+                localStorage.setItem(VERCEL_CREDS_KEY, JSON.stringify({
+                    projectName: state.vercel.projectName,
+                    lastDeployedUrl: state.vercel.lastDeployedUrl
+                }));
+                if (state.vercel.token) {
+                    localStorage.setItem(VERCEL_TOKEN_KEY, state.vercel.token);
+                } else {
+                    localStorage.removeItem(VERCEL_TOKEN_KEY);
+                }
+            } catch (err) {
+                console.warn("Failed to persist state:", err);
+            }
+            checkVercelProjectNameStatus();
+        }
+
+        function syncWebShareUI() {
+            const titleEl = document.getElementById("webTitleInput");
+            const descEl = document.getElementById("webDescInput");
+            const photoEl = document.getElementById("webPhotoInput");
+            const videoEl = document.getElementById("webVideoInput");
+            const vercelProjectEl = document.getElementById("vercelProjectInput");
+            const vercelTokenEl = document.getElementById("vercelTokenInput");
+
+            if (titleEl) titleEl.value = state.webShare.title || "";
+            if (descEl) descEl.value = state.webShare.description || "";
+            if (photoEl) photoEl.value = state.webShare.shareImage || "";
+            if (videoEl) videoEl.value = state.webShare.videoUrl || "";
+            if (vercelProjectEl) vercelProjectEl.value = state.vercel.projectName || "vice-condo-roblox";
+            if (vercelTokenEl) vercelTokenEl.value = state.vercel.token || "";
+
+            const previewCard = document.getElementById("linkPreviewSimulationCard");
+            const previewTitle = document.getElementById("waPreviewTitle");
+            const previewDesc = document.getElementById("waPreviewDesc");
+            const previewImg = document.getElementById("waPreviewImg");
+            const domainLabel = document.getElementById("webShareDomainLabel");
+
+            const cleanImgUrl = (state.webShare.shareImage || "").trim();
+            const hasValidUrl = /^https?:\/\/.+/i.test(cleanImgUrl);
+
+            if (previewCard) {
+                if (hasValidUrl) {
+                    previewCard.classList.remove("hidden");
+                    previewCard.classList.add("lg:col-span-5");
+                } else {
+                    previewCard.classList.add("hidden");
+                    previewCard.classList.remove("lg:col-span-5");
+                }
+            }
+
+            if (previewTitle) previewTitle.textContent = state.webShare.title || "VICE CONDO - ROBLOX";
+            if (previewDesc) previewDesc.textContent = state.webShare.description || "";
+
+            if (previewImg) {
+                if (hasValidUrl) {
+                    previewImg.src = cleanImgUrl;
+                } else {
+                    previewImg.removeAttribute("src");
+                }
+            }
+
+            if (domainLabel) {
+                domainLabel.textContent = `${sanitizeProjectSlug(state.vercel.projectName)}.vercel.app`;
+            }
+
+            if (state.vercel.lastDeployedUrl) {
+                setVercelStatusUI(
+                    "READY",
+                    "LATEST VERCEL DEPLOYMENT ACTIVE",
+                    `Website is live at ${state.vercel.lastDeployedUrl}`,
+                    state.vercel.lastDeployedUrl
+                );
+            }
+        }
+
+        function updateWebShareField(field, value) {
+            state.webShare[field] = value;
+            syncWebShareUI();
+            persistState();
+        }
+
+        function renderMapsEditor() {
+            const container = document.getElementById("mapsEditorContainer");
+            const countBadge = document.getElementById("mapCountBadge");
+            if (countBadge) countBadge.textContent = `${state.maps.length} ACTIVE MAPS`;
+            if (!container) return;
+
+            if (state.maps.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white border border-dashed border-ultra-ash rounded-2xl p-10 text-center">
+                        <p class="font-mono text-xs text-ultra-slate mb-3">No maps in the configuration yet.</p>
+                        <button type="button" onclick="addNewMap()" class="px-4 py-2 rounded-xl bg-ultra-void text-white font-mono text-xs uppercase cursor-pointer">
+                            + ADD FIRST MAP
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.maps.map((m, idx) => `
+                <div class="bg-white border border-ultra-ash rounded-2xl p-5 sm:p-6 shadow-sm transition-all hover:border-ultra-slate">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-ultra-ash">
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-2.5 py-1 rounded-md bg-ultra-void text-white font-mono text-[11px] font-bold">#0${idx + 1}</span>
+                            <span class="font-mono text-xs font-bold uppercase text-ultra-void">${escapeHtml(m.title || "NEW MAP")}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="moveMap(${idx}, -1)" ${idx === 0 ? "disabled" : ""} title="Move Up"
+                                class="p-1.5 rounded-lg border border-ultra-ash bg-ultra-paper hover:bg-ultra-ash disabled:opacity-30 cursor-pointer">
+                                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="moveMap(${idx}, 1)" ${idx === state.maps.length - 1 ? "disabled" : ""} title="Move Down"
+                                class="p-1.5 rounded-lg border border-ultra-ash bg-ultra-paper hover:bg-ultra-ash disabled:opacity-30 cursor-pointer">
+                                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteMap(${idx})" title="Delete Map"
+                                class="p-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                        <div class="md:col-span-4 space-y-2.5">
+                            <div class="aspect-video w-full rounded-xl overflow-hidden border border-ultra-ash bg-ultra-paper relative">
+                                <img id="mapThumb_${idx}" src="${escapeHtml(m.image)}"
+                                    onerror="this.onerror=null;this.src='https://placehold.co/800x450/E4E4E7/18181B?text=MAP+IMAGE+URL'"
+                                    alt="Map Preview" class="w-full h-full object-cover grayscale contrast-110">
+                                <span class="absolute top-2 left-2 bg-white/90 px-2 py-0.5 rounded font-mono text-[10px] font-bold border border-ultra-ash">
+                                    ${escapeHtml(m.id)}
+                                </span>
+                            </div>
+                            <div>
+                                <label class="block font-mono text-[10px] uppercase text-ultra-slate mb-1">Map Image URL (https://...)</label>
+                                <input type="url" value="${escapeHtml(m.image)}" oninput="updateMapField(${idx}, 'image', this.value)"
+                                    placeholder="https://images.unsplash.com/..."
+                                    class="w-full px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs">
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <div>
+                                <label class="block font-mono text-[10px] uppercase text-ultra-slate mb-1">Map Label ID</label>
+                                <input type="text" value="${escapeHtml(m.id)}" oninput="updateMapField(${idx}, 'id', this.value)"
+                                    placeholder="MAP-01"
+                                    class="w-full px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[10px] uppercase text-ultra-slate mb-1">Map Code (Subtitle)</label>
+                                <input type="text" value="${escapeHtml(m.code)}" oninput="updateMapField(${idx}, 'code', this.value)"
+                                    placeholder="MEET A NEKO"
+                                    class="w-full px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[10px] uppercase text-ultra-slate mb-1">Map Title (Main Name)</label>
+                                <input type="text" value="${escapeHtml(m.title)}" oninput="updateMapField(${idx}, 'title', this.value)"
+                                    placeholder="MEET A NEKO: CONDO"
+                                    class="w-full px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none text-xs font-bold">
+                            </div>
+
+                            <div>
+                                <label class="block font-mono text-[10px] uppercase text-ultra-slate mb-1">Online Player Status</label>
+                                <input type="text" value="${escapeHtml(m.players)}" oninput="updateMapField(${idx}, 'players', this.value)"
+                                    placeholder="128 / 150 ONLINE"
+                                    class="w-full px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block font-mono text-[10px] uppercase text-ultra-slate mb-1">Map URL / Private Server Link</label>
+                                <input type="url" value="${escapeHtml(m.url)}" oninput="updateMapField(${idx}, 'url', this.value)"
+                                    placeholder="https://www.roblox.com/games/..."
+                                    class="w-full px-3 py-2 rounded-lg border border-ultra-ash bg-ultra-paper/60 focus:bg-white focus:border-ultra-void focus:outline-none font-mono text-xs">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join("");
+
+            safeCreateIcons();
+        }
+
+        function updateMapField(index, field, value) {
+            if (!state.maps[index]) return;
+            state.maps[index][field] = value;
+            if (field === "image") {
+                const thumb = document.getElementById(`mapThumb_${index}`);
+                if (thumb) {
+                    thumb.src = value || "https://placehold.co/800x450/E4E4E7/18181B?text=MAP+IMAGE+URL";
+                }
+            }
+            persistState();
+        }
+
+        function addNewMap() {
+            const nextNum = state.maps.length + 1;
+            const padded = nextNum < 10 ? `0${nextNum}` : `${nextNum}`;
+            state.maps.push({
+                id: `MAP-${padded}`,
+                code: "NEW DISTRICT // 18+",
+                title: `VICE CONDO: SERVER ${padded}`,
+                players: "45 / 100 ONLINE",
+                image: "https://images.unsplash.com/photo-1514565131-fce0801e5785?w=800&q=80",
+                url: "https://www.roblox.com/games/ENTER_NEW_MAP_ID"
+            });
+            renderMapsEditor();
+            persistState();
+            showToast(`New map (#${padded}) added!`);
+        }
+
+        function deleteMap(index) {
+            state.maps.splice(index, 1);
+            renderMapsEditor();
+            persistState();
+            showToast("Map removed from list.");
+        }
+
+        function moveMap(index, direction) {
+            const targetIdx = index + direction;
+            if (targetIdx < 0 || targetIdx >= state.maps.length) return;
+            const temp = state.maps[index];
+            state.maps[index] = state.maps[targetIdx];
+            state.maps[targetIdx] = temp;
+            renderMapsEditor();
+            persistState();
+        }
+
+        function resetToDefaultConfig() {
+            state.webShare = { ...DEFAULT_WEB_SHARE };
+            state.maps = JSON.parse(JSON.stringify(DEFAULT_MAPS));
+            localStorage.removeItem(STORAGE_KEY);
+            syncWebShareUI();
+            renderMapsEditor();
+            persistState();
+            showToast("Configuration restored to defaults.");
+        }
+
+        function checkVercelProjectNameStatus() {
+            const banner = document.getElementById("vercelNameCheckBanner");
+            if (!banner) return;
+            const currentSlug = sanitizeProjectSlug(state.vercel.projectName);
+            const exists = (state.vercel.existingProjects || []).some(p => p.name === currentSlug);
+
+            if (exists) {
+                banner.className = "px-3 py-2 rounded-lg bg-amber-950/70 border border-amber-600/60 font-mono text-[10px] text-amber-200 flex items-center justify-between gap-2";
+                banner.innerHTML = `<span>Name "<strong>${escapeHtml(currentSlug)}</strong>" already exists on Vercel (Deploy will overwrite this site).</span>`;
+            } else {
+                banner.className = "px-3 py-2 rounded-lg bg-emerald-950/60 border border-emerald-700/60 font-mono text-[10px] text-emerald-300 flex items-center justify-between gap-2";
+                banner.innerHTML = `<span>Name "<strong>${escapeHtml(currentSlug)}</strong>" is available (Not used in your account).</span>`;
+            }
+        }
+
+        function renderVercelProjectsList() {
+            const container = document.getElementById("vercelProjectsListContainer");
+            if (!container) return;
+            const projects = state.vercel.existingProjects || [];
+            const currentSlug = sanitizeProjectSlug(state.vercel.projectName);
+
+            if (projects.length === 0) {
+                container.innerHTML = `<div class="text-center py-5 font-mono text-[11px] text-ultra-silver">No projects found in your Vercel account.</div>`;
+                checkVercelProjectNameStatus();
+                return;
+            }
+
+            container.innerHTML = projects.map(proj => {
+                const isSelected = proj.name === currentSlug;
+                const liveDomain = proj.domain || `${proj.name}.vercel.app`;
+                return `
+                    <div class="p-2.5 rounded-lg border ${isSelected ? "border-white bg-ultra-charcoal/90" : "border-ultra-charcoal bg-black/50"} flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-mono text-xs font-bold text-white truncate flex items-center gap-1.5">
+                                <span>${escapeHtml(proj.name)}</span>
+                                ${isSelected ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-white text-ultra-void">ACTIVE</span>' : ""}
+                            </div>
+                            <a href="https://${escapeHtml(liveDomain)}" target="_blank" rel="noopener noreferrer"
+                                class="font-mono text-[10px] text-ultra-silver hover:text-white underline truncate block">
+                                ${escapeHtml(liveDomain)}
+                            </a>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="selectVercelProjectName('${escapeHtml(proj.name)}')"
+                                class="px-2.5 py-1.5 rounded bg-ultra-charcoal hover:bg-white hover:text-ultra-void text-white font-mono text-[10px] uppercase transition-colors cursor-pointer">
+                                SELECT
+                            </button>
+                            <button type="button" onclick="deleteVercelProject('${escapeHtml(proj.name)}')" title="Delete Project from Vercel"
+                                class="px-2.5 py-1.5 rounded bg-red-950/80 hover:bg-red-600 text-red-200 hover:text-white border border-red-800/60 font-mono text-[10px] uppercase transition-colors cursor-pointer">
+                                DELETE
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            checkVercelProjectNameStatus();
+        }
+
+        async function deleteVercelProject(projectName) {
+            const token = (state.vercel.token || "").trim();
+            if (!token || !projectName) {
+                showToast("Please enter your Vercel token first.");
+                return;
+            }
+
+            showToast(`Deleting project "${projectName}" from Vercel...`);
+            try {
+                const res = await fetch(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectName)}`, {
+                    method: "DELETE",
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData?.error?.message || `Failed to delete (${res.status})`);
+                }
+                if (sanitizeProjectSlug(state.vercel.projectName) === projectName) {
+                    state.vercel.lastDeployedUrl = "";
+                    persistState();
+                }
+                showToast(`Project "${projectName}" deleted from Vercel!`);
+                await fetchVercelProjectsList(false);
+            } catch (err) {
+                showToast(`Delete failed: ${err.message}`);
+            }
+        }
+
+        function selectVercelProjectName(name) {
+            state.vercel.projectName = name;
+            const input = document.getElementById("vercelProjectInput");
+            if (input) input.value = name;
+            const domainLabel = document.getElementById("webShareDomainLabel");
+            if (domainLabel) domainLabel.textContent = `${sanitizeProjectSlug(name)}.vercel.app`;
+            persistState();
+            renderVercelProjectsList();
+            showToast(`Selected project "${name}"`);
+        }
+
+        async function fetchVercelProjectsList(notify = false) {
+            const token = (state.vercel.token || "").trim();
+            const container = document.getElementById("vercelProjectsListContainer");
+            if (!token) {
+                if (container) {
+                    container.innerHTML = `<div class="text-center py-5 font-mono text-[11px] text-ultra-silver">Enter your Vercel token to load account projects.</div>`;
+                }
+                return;
+            }
+
+            if (container && notify) {
+                container.innerHTML = `<div class="text-center py-5 font-mono text-[11px] text-ultra-silver">Refreshing project list from Vercel...</div>`;
+            }
+
+            try {
+                const res = await fetch("https://api.vercel.com/v9/projects?limit=50", {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data?.error?.message || "Failed to load project list");
+
+                state.vercel.existingProjects = (data.projects || []).map(p => ({
+                    name: p.name,
+                    domain: (p.targets?.production?.alias && p.targets.production.alias[0]) || `${p.name}.vercel.app`
+                }));
+                renderVercelProjectsList();
+                if (notify) showToast(`Found ${state.vercel.existingProjects.length} websites on Vercel.`);
+            } catch (e) {
+                if (container) {
+                    container.innerHTML = `<div class="text-center py-4 font-mono text-[10px] text-red-400">Failed to load list: ${escapeHtml(e.message)}</div>`;
+                }
+            }
+        }
+
+        function updateVercelSetting(field, value) {
+            state.vercel[field] = value;
+            if (field === "projectName") {
+                const domainLabel = document.getElementById("webShareDomainLabel");
+                if (domainLabel) domainLabel.textContent = `${sanitizeProjectSlug(value)}.vercel.app`;
+                renderVercelProjectsList();
+            }
+            persistState();
+            if (field === "token" && value.trim().length > 10) {
+                fetchVercelProjectsList(false);
+            }
+        }
+
+        function buildConfigScriptContent() {
+            return `const WEB_SHARE_CONFIG = ${JSON.stringify(state.webShare, null, 4)};\n\nconst ROBLOX_MAPS = ${JSON.stringify(state.maps, null, 4)};\n`;
+        }
+
+        function buildUpdatedIndexHtmlContent(liveUrl = "") {
+            const safeTitle = escapeHtml(state.webShare.title || "VICE CONDO - ROBLOX");
+            const safeDesc = escapeHtml(state.webShare.description || "");
+            const safeImg = escapeHtml(state.webShare.shareImage || "");
+            const safeVideo = escapeHtml((state.webShare.videoUrl || "").trim());
+            const ogUrlMeta = liveUrl ? `\n    <meta property="og:url" content="${escapeHtml(liveUrl)}">` : "";
+            const mapsJson = JSON.stringify(state.maps, null, 4);
+            const videoTag = safeVideo
+                ? `<video class="w-full h-full object-cover grayscale contrast-125 brightness-95" autoplay loop muted playsinline><source src="${safeVideo}" type="video/mp4"></video>`
+                : `<canvas id="liveVisualCanvas" class="w-full h-full block"></canvas>`;
+            const scriptClose = "</" + "script>";
+
+            return `<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${safeTitle}</title>
+    <meta property="og:type" content="website">${ogUrlMeta}
+    <meta property="og:title" content="${safeTitle}">
+    <meta property="og:description" content="${safeDesc}">
+    <meta property="og:image" content="${safeImg}">
+    <meta property="og:image:secure_url" content="${safeImg}">
+    <script src="https://cdn.tailwindcss.com">${scriptClose}
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js">${scriptClose}
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ["Inter", "sans-serif"], mono: ["Space Mono", "monospace"] },
+                    colors: {
+                        ultra: {
+                            white: "#FAFAFA", paper: "#F2F2F2", ash: "#E4E4E7",
+                            silver: "#A1A1AA", slate: "#52525B", charcoal: "#27272A", void: "#121214"
+                        }
+                    }
+                }
+            }
+        }
+    ${scriptClose}
+    <style>
+        .ultra-card { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, box-shadow 0.35s ease; }
+        .ultra-card:hover { transform: translateY(-4px); border-color: #121214; box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.12); }
+        @keyframes ultraMarquee { 0% { transform: translateX(0%); } 100% { transform: translateX(-50%); } }
+        .marquee-track { display: flex; width: max-content; animation: ultraMarquee 26s linear infinite; }
+    </style>
+</head>
+<body class="bg-ultra-white text-ultra-void font-sans antialiased overflow-x-hidden">
+    <div id="toastNotification" class="fixed bottom-6 right-6 z-40 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-ultra-void text-white px-5 py-3.5 rounded-xl shadow-xl border border-ultra-charcoal flex items-center gap-3">
+            <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+            <span id="toastText" class="font-mono text-xs tracking-wide">System message</span>
+        </div>
+    </div>
+
+    <header class="sticky top-0 z-30 bg-ultra-white/90 backdrop-blur-xl border-b border-ultra-ash">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <a href="#" class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-ultra-void text-white flex items-center justify-center font-black text-xs sm:text-sm">VI</div>
+                <div>
+                    <span class="font-black tracking-tight text-sm sm:text-lg block leading-none">${safeTitle}</span>
+                    <span class="font-mono text-[9px] sm:text-[10px] tracking-widest text-ultra-slate uppercase">ROBLOX CONDO EDITION</span>
+                </div>
+            </a>
+            <div class="flex items-center gap-2">
+                <a href="#play-now" class="px-4 py-2.5 rounded-lg bg-ultra-void text-white font-mono text-xs uppercase font-bold">JOIN MAP</a>
+            </div>
+        </div>
+    </header>
+
+    <section id="showcase" class="pt-8 pb-14 sm:pt-14 sm:pb-20 px-4 sm:px-8 max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-end mb-8 sm:mb-10">
+            <div class="lg:col-span-8">
+                <h1 class="text-[2.35rem] sm:text-6xl lg:text-7xl font-black tracking-tighter uppercase leading-[0.94] text-ultra-void">
+                    <span>WELCOME TO</span> <br>
+                    <span class="text-ultra-silver">${safeTitle}</span>
+                </h1>
+            </div>
+            <div class="lg:col-span-4">
+                <p class="text-xs sm:text-base text-ultra-slate leading-relaxed mb-4">${safeDesc}</p>
+            </div>
+        </div>
+
+        <div id="videoStage" class="relative w-full aspect-[4/3] sm:aspect-video max-h-[640px] rounded-2xl overflow-hidden border border-ultra-ash bg-ultra-paper shadow-xl select-none">
+            ${videoTag}
+        </div>
+    </section>
+
+    <section id="play-now" class="py-14 sm:py-24 px-4 sm:px-8 max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+                <span class="font-mono text-[11px] uppercase tracking-widest px-3 py-1 bg-ultra-paper border border-ultra-ash rounded-full inline-block mb-3">02 // DIRECT SERVER ACCESS</span>
+                <h2 class="text-2xl sm:text-5xl font-black tracking-tight uppercase">SELECT SERVER & ENTER CITY</h2>
+            </div>
+        </div>
+        <div id="multiMapGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+    </section>
+
+    <script src="maps-config.js">${scriptClose}
+    <script>
+        const ACTIVE_MAPS = (typeof ROBLOX_MAPS !== "undefined" && Array.isArray(ROBLOX_MAPS)) ? ROBLOX_MAPS : ${mapsJson};
+
+        function showToast(msg) {
+            const t = document.getElementById("toastNotification");
+            const tx = document.getElementById("toastText");
+            if (!t || !tx) return;
+            tx.textContent = msg;
+            t.classList.remove("translate-y-24", "opacity-0");
+            setTimeout(() => t.classList.add("translate-y-24", "opacity-0"), 3000);
+        }
+
+        function renderMaps() {
+            const grid = document.getElementById("multiMapGrid");
+            grid.innerHTML = ACTIVE_MAPS.map((m, idx) => \`
+                <div class="ultra-card bg-white border border-ultra-ash rounded-2xl overflow-hidden flex flex-col">
+                    <div class="relative aspect-video bg-ultra-paper overflow-hidden border-b border-ultra-ash">
+                        <img src="\${m.image}" onerror="this.onerror=null;this.src='https://placehold.co/800x450/E4E4E7/18181B?text=MAP'" alt="\${m.title}" class="w-full h-full object-cover grayscale contrast-110">
+                        <div class="absolute top-3 left-3 bg-white/90 px-2.5 py-1 rounded-md border border-ultra-ash font-mono text-[10px] font-bold">\${m.id}</div>
+                        <div class="absolute top-3 right-3 bg-ultra-void/90 text-white px-2.5 py-1 rounded-md font-mono text-[10px]">\${m.players}</div>
+                    </div>
+                    <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="font-mono text-[10px] text-ultra-slate uppercase mb-1">\${m.code}</div>
+                            <h3 class="text-lg sm:text-xl font-black uppercase tracking-tight mb-4">\${m.title}</h3>
+                        </div>
+                        <div class="flex items-center gap-2.5 pt-4 border-t border-ultra-ash">
+                            <button type="button" onclick="showToast('Launching Roblox server gateway...');window.open(ACTIVE_MAPS[\${idx}].url,'_blank','noopener,noreferrer')" class="flex-1 py-3 px-4 rounded-xl bg-ultra-void text-white font-mono text-xs uppercase font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <span>PLAY NOW</span>
+                                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="const inp=document.createElement('input');inp.value=ACTIVE_MAPS[\${idx}].url;document.body.appendChild(inp);inp.select();document.execCommand('copy');document.body.removeChild(inp);showToast('Server access link copied!')" class="p-3 rounded-xl border border-ultra-ash bg-ultra-paper cursor-pointer">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            \`).join("");
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        renderMaps();
+    ${scriptClose}
+</body>
+</html>`;
+        }
+
+        function setVercelStatusUI(statusType, title, message, liveUrl = "") {
+            const box = document.getElementById("vercelDeployStatusBox");
+            const titleEl = document.getElementById("vercelStatusTitle");
+            const badgeEl = document.getElementById("vercelStatusBadge");
+            const msgEl = document.getElementById("vercelStatusMessage");
+            const urlBox = document.getElementById("vercelLiveUrlContainer");
+            const urlInput = document.getElementById("vercelLiveUrlOutput");
+            const visitBtn = document.getElementById("vercelVisitLiveBtn");
+
+            if (!box) return;
+            box.classList.remove("hidden");
+
+            if (titleEl) {
+                const dotClass = statusType === "LOADING"
+                    ? "bg-white animate-ping"
+                    : (statusType === "READY" ? "bg-emerald-400" : "bg-red-500");
+                titleEl.innerHTML = `<span class="w-2 h-2 rounded-full ${dotClass}"></span><span>${escapeHtml(title)}</span>`;
+            }
+            if (badgeEl) badgeEl.textContent = statusType;
+            if (msgEl) msgEl.textContent = message;
+
+            if (liveUrl && urlBox && urlInput && visitBtn) {
+                urlBox.classList.remove("hidden");
+                urlInput.value = liveUrl;
+                visitBtn.href = liveUrl;
+            } else if (urlBox) {
+                urlBox.classList.add("hidden");
+            }
+        }
+
+        async function deployDirectToVercel() {
+            const token = (state.vercel.token || "").trim();
+            const projectSlug = sanitizeProjectSlug(state.vercel.projectName);
+            const deployBtn = document.getElementById("deployVercelBtn");
+            const deployBtnLabel = document.getElementById("deployBtnLabel");
+
+            if (!token) {
+                setVercelStatusUI(
+                    "ERROR",
+                    "VERCEL TOKEN REQUIRED",
+                    "Please enter your Vercel Personal Access Token first."
+                );
+                showToast("Vercel token is required before deploying!");
+                return;
+            }
+
+            const expectedProdUrl = `https://${projectSlug}.vercel.app`;
+
+            try {
+                if (deployBtn) deployBtn.disabled = true;
+                if (deployBtnLabel) deployBtnLabel.textContent = "UPLOADING TO VERCEL...";
+
+                setVercelStatusUI(
+                    "LOADING",
+                    "SENDING FILES TO VERCEL CLOUD...",
+                    `Preparing index.html & maps-config.js for project "${projectSlug}"...`
+                );
+
+                const response = await fetch("https://api.vercel.com/v13/deployments?skipAutoDetectionConfirmation=1", {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: projectSlug,
+                        target: "production",
+                        files: [
+                            { file: "index.html", data: buildUpdatedIndexHtmlContent(expectedProdUrl) },
+                            { file: "maps-config.js", data: buildConfigScriptContent() },
+                            {
+                                file: "vercel.json",
+                                data: JSON.stringify({
+                                    rewrites: [
+                                        { source: "/(.*)", destination: "/index.html" }
+                                    ]
+                                }, null, 2)
+                            }
+                        ],
+                        projectSettings: {
+                            framework: null,
+                            buildCommand: null,
+                            outputDirectory: "."
+                        }
+                    })
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result?.error?.message || `HTTP Error ${response.status}`);
+                }
+
+                let liveProductionUrl = expectedProdUrl;
+                if (Array.isArray(result.alias) && result.alias.length > 0) {
+                    liveProductionUrl = `https://${result.alias[0]}`;
+                } else if (result.url) {
+                    liveProductionUrl = `https://${result.url}`;
+                }
+
+                state.vercel.lastDeployedUrl = liveProductionUrl;
+                persistState();
+                fetchVercelProjectsList(false);
+
+                setVercelStatusUI(
+                    "READY",
+                    "VERCEL DEPLOYMENT COMPLETE!",
+                    `Website deployed to ${liveProductionUrl}`,
+                    liveProductionUrl
+                );
+                showToast("Successfully deployed to Vercel!");
+            } catch (err) {
+                setVercelStatusUI(
+                    "ERROR",
+                    "VERCEL DEPLOYMENT FAILED",
+                    err.message || "An error occurred while contacting the Vercel API."
+                );
+                showToast("Failed to deploy to Vercel.");
+            } finally {
+                if (deployBtn) deployBtn.disabled = false;
+                if (deployBtnLabel) deployBtnLabel.textContent = "DEPLOY DIRECTLY TO VERCEL NOW";
+            }
+        }
+
+        function copyDeployedUrl() {
+            const input = document.getElementById("vercelLiveUrlOutput");
+            if (!input || !input.value) return;
+            input.select();
+            document.execCommand("copy");
+            showToast("Vercel link copied!");
+        }
+
+        function openSaveZipModal() {
+            const modal = document.getElementById("zipPromptModal");
+            if (modal) {
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+                safeCreateIcons();
+            }
+        }
+
+        function closeZipModal() {
+            const modal = document.getElementById("zipPromptModal");
+            if (modal) {
+                modal.classList.add("hidden");
+                modal.classList.remove("flex");
+            }
+        }
+
+        async function downloadUpdatedZipPackage() {
+            if (typeof JSZip === "undefined") {
+                showToast("ZIP library failed to load.");
+                return;
+            }
+
+            const slug = sanitizeProjectSlug(state.vercel.projectName);
+            const zip = new JSZip();
+            zip.file("index.html", buildUpdatedIndexHtmlContent(`https://${slug}.vercel.app`));
+            zip.file("maps-config.js", buildConfigScriptContent());
+            zip.file("vercel.json", JSON.stringify({
+                rewrites: [
+                    { source: "/(.*)", destination: "/index.html" }
+                ]
+            }, null, 2));
+
+            const blob = await zip.generateAsync({ type: "blob" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "vice-condo-updated.zip";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            closeZipModal();
+            showToast("Downloaded vice-condo-updated.zip!");
+        }
+
+        loadSavedState();
+        syncWebShareUI();
+        renderMapsEditor();
+        fetchVercelProjectsList(false);
+        safeCreateIcons();
+    </script>
+</body>
+</html>
