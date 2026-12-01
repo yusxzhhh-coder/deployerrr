@@ -543,7 +543,8 @@ function buildUpdatedIndexHtmlContent(liveUrl = "") {
     const safeImg = escapeHtml(state.webShare.shareImage || "");
     const safeVideo = escapeHtml((state.webShare.videoUrl || "").trim());
     const ogUrlMeta = liveUrl ? `\n    <meta property="og:url" content="${escapeHtml(liveUrl)}">` : "";
-    const mapsJson = JSON.stringify(state.maps, null, 4);
+    // Gunakan JSON mentah (bukan escapeHtml) untuk blok <script> agar sintaks JS/JSON valid
+    const mapsJson = JSON.stringify(state.maps, null, 4).replace(/<\//g, "<\\/");
     const videoTag = safeVideo
         ? `<video class="w-full h-full object-cover grayscale contrast-125 brightness-95" autoplay loop muted playsinline><source src="${safeVideo}" type="video/mp4"></video>`
         : `<canvas id="liveVisualCanvas" class="w-full h-full block"></canvas>`;
@@ -881,10 +882,10 @@ async function deployDirectToVercel() {
         if (result.id && result.readyState !== "READY") {
             setVercelStatusUI(
                 "LOADING",
-                "VERCEL IS PROCESSING SERVER...",
-                `Waiting for build & routing for ${liveProductionUrl}...`
+                "VERCEL IS BUILDING & ASSIGNING ROUTE...",
+                `Waiting for deployment ready state for ${liveProductionUrl}...`
             );
-            for (let attempt = 0; attempt < 15; attempt++) {
+            for (let attempt = 0; attempt < 20; attempt++) {
                 await new Promise(r => setTimeout(r, 1500));
                 const checkRes = await fetch(`https://api.vercel.com/v13/deployments/${result.id}`, {
                     headers: { Authorization: `Bearer ${token}` }
